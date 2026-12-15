@@ -6,22 +6,28 @@
 <title>Mini Terminal</title>
 <meta name="theme-color" content="#0b0e14">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Mini Terminal">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #0b0e14; color: #e6e6e6; font-family: ui-monospace, Menlo, monospace; }
-  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
-  header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #151a23; font-size: 14px; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
+  header { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; background: #151a23; font-size: 14px;
+           padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px
+                    calc(10px + env(safe-area-inset-left));
+           min-height: calc(44px + env(safe-area-inset-top)); position: relative; z-index: 2; }
   header .title { flex: 1; font-weight: 600; }
   button, a.btn { background: #ff9900; color: #0b0e14; border: 0; border-radius: 6px; padding: 6px 10px;
                   font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
   button.ghost, a.ghost { background: transparent; color: #e6e6e6; border: 1px solid #2a3242; }
   #banner { display: none; padding: 10px 12px; background: #2a1f0b; border-bottom: 1px solid #ff9900; font-size: 13px; line-height: 1.4; }
-  iframe { flex: 1; width: 100%; border: 0; background: #0b0e14; }
+  iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #0b0e14;
+           padding-bottom: env(safe-area-inset-bottom); }
+  #banner { flex: 0 0 auto; }
   dialog { background: #151a23; color: #e6e6e6; border: 1px solid #2a3242; border-radius: 10px; max-width: 92vw; }
   textarea { width: 100%; height: 90px; background: #0b0e14; color: #e6e6e6; border: 1px solid #2a3242; font-size: 11px; }
 </style>
@@ -43,7 +49,7 @@
   <p><button id="copy">Copier</button> <button class="ghost" onclick="this.closest('dialog').close()">Fermer</button></p>
 </dialog>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script>
 const cfg = Object.assign({}, window.MT_CONFIG);
 // L'adresse de l'appli peut être changée depuis le téléphone (bouton ⚙️), elle est gardée sur l'appareil.
