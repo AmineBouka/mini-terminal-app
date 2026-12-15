@@ -31,6 +31,7 @@
   <span class="title">📈 Mini Terminal</span>
   <button id="bell" hidden>🔔 Activer les alertes</button>
   <a class="btn ghost" id="open" target="_blank" rel="noopener" title="Ouvrir dans le navigateur">↗</a>
+  <button class="ghost" id="settings" title="Adresse de l'appli">⚙️</button>
 </header>
 <div id="banner"></div>
 <iframe id="app" title="Mini Terminal" allow="clipboard-write"></iframe>
@@ -44,7 +45,9 @@
 
 <script src="config.js"></script>
 <script>
-const cfg = window.MT_CONFIG;
+const cfg = Object.assign({}, window.MT_CONFIG);
+// L'adresse de l'appli peut être changée depuis le téléphone (bouton ⚙️), elle est gardée sur l'appareil.
+try { const saved = localStorage.getItem("mt_app_url"); if (saved) cfg.appUrl = saved; } catch (_) {}
 const $ = (id) => document.getElementById(id);
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -100,6 +103,15 @@ async function enable() {
 }
 
 $("bell").onclick = enable;
+$("settings").onclick = () => {
+  const v = prompt("Adresse de ton appli Streamlit (finit par .streamlit.app). Laisse vide pour revenir à l'adresse par défaut.", cfg.appUrl);
+  if (v === null) return;
+  try {
+    if (v.trim()) { const u = new URL(v.trim()); localStorage.setItem("mt_app_url", u.origin); }
+    else localStorage.removeItem("mt_app_url");
+  } catch (_) { alert("Adresse invalide."); return; }
+  location.reload();
+};
 $("copy").onclick = async () => { $("code").select(); try { await navigator.clipboard.writeText($("code").value); } catch (_) { document.execCommand("copy"); } };
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(refreshBell).catch((e) => banner("Erreur : " + e.message));
