@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mini Terminal</title>
-<meta name="theme-color" content="#0b0e14">
+<meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Mini Terminal">
@@ -14,22 +14,22 @@
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #0b0e14; color: #e6e6e6; font-family: ui-monospace, Menlo, monospace; }
+  html, body { margin: 0; height: 100%; background: #0f1115; color: #e8eaed; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; }
   body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
-  header { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; background: #151a23; font-size: 14px;
+  header { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; background: #0f1115; font-size: 15px; border-bottom: 1px solid #1f232b;
            padding: calc(6px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 6px
                     calc(10px + env(safe-area-inset-left));
            min-height: calc(44px + env(safe-area-inset-top)); position: relative; z-index: 2; }
   header .title { flex: 1; font-weight: 600; }
-  button, a.btn { background: #ff9900; color: #0b0e14; border: 0; border-radius: 6px; padding: 6px 10px;
+  button, a.btn { background: #5b9cff; color: #0f1115; border: 0; border-radius: 10px; padding: 6px 10px;
                   font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
   button.ghost, a.ghost { background: transparent; color: #e6e6e6; border: 1px solid #2a3242; }
-  #banner { display: none; padding: 10px 12px; background: #2a1f0b; border-bottom: 1px solid #ff9900; font-size: 13px; line-height: 1.4; }
+  #banner { display: none; padding: 10px 12px; background: #141c2b; border-bottom: 1px solid #5b9cff; font-size: 13px; line-height: 1.4; }
   iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; background: #0b0e14;
            padding-bottom: env(safe-area-inset-bottom); }
   #banner { flex: 0 0 auto; }
   dialog { background: #151a23; color: #e6e6e6; border: 1px solid #2a3242; border-radius: 10px; max-width: 92vw; }
-  textarea { width: 100%; height: 90px; background: #0b0e14; color: #e6e6e6; border: 1px solid #2a3242; font-size: 11px; }
+  textarea { width: 100%; height: 90px; background: #0f1115; color: #e8eaed; border: 1px solid #2a3242; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -100,7 +100,7 @@ async function enable() {
     $("app").src = appUrl({ abonnement: code });
     $("code").value = code;
     banner("✅ Alertes activées. Entre ton mot de passe si l'appli le demande : ce téléphone sera enregistré. " +
-           "<a href='#' id='manual' style='color:#ff9900'>Problème ?</a>");
+           "<a href='#' id='manual' style='color:#5b9cff'>Problème ?</a>");
     $("manual").onclick = (e) => { e.preventDefault(); $("fallback").showModal(); };
     $("bell").hidden = true;
   } catch (err) {
