@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mini Terminal</title>
+<meta name="theme-color" content="#0b0e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mini Terminal">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #0b0e14; color: #e6e6e6; font-family: ui-monospace, Menlo, monospace; }
+  body { display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+  header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #151a23; font-size: 14px; }
+  header .title { flex: 1; font-weight: 600; }
+  button, a.btn { background: #ff9900; color: #0b0e14; border: 0; border-radius: 6px; padding: 6px 10px;
+                  font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  button.ghost, a.ghost { background: transparent; color: #e6e6e6; border: 1px solid #2a3242; }
+  #banner { display: none; padding: 10px 12px; background: #2a1f0b; border-bottom: 1px solid #ff9900; font-size: 13px; line-height: 1.4; }
+  iframe { flex: 1; width: 100%; border: 0; background: #0b0e14; }
+  dialog { background: #151a23; color: #e6e6e6; border: 1px solid #2a3242; border-radius: 10px; max-width: 92vw; }
+  textarea { width: 100%; height: 90px; background: #0b0e14; color: #e6e6e6; border: 1px solid #2a3242; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">📈 Mini Terminal</span>
+  <button id="bell" hidden>🔔 Activer les alertes</button>
+  <a class="btn ghost" id="open" target="_blank" rel="noopener" title="Ouvrir dans le navigateur">↗</a>
+</header>
+<div id="banner"></div>
+<iframe id="app" title="Mini Terminal" allow="clipboard-write"></iframe>
+
+<dialog id="fallback">
+  <p><b>Dernière étape</b> : copie ce code, puis colle-le dans l'onglet 🔔 Alertes de l'appli, rubrique
+     « Ajouter ce téléphone manuellement ».</p>
+  <textarea id="code" readonly></textarea>
+  <p><button id="copy">Copier</button> <button class="ghost" onclick="this.closest('dialog').close()">Fermer</button></p>
+</dialog>
+
+<script src="config.js"></script>
+<script>
+const cfg = window.MT_CONFIG;
+const $ = (id) => document.getElementById(id);
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const pushOK = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+function appUrl(extra) {
+  const u = new URL(cfg.appUrl);
+  u.searchParams.set("embed", "true");
+  u.searchParams.set("embed_options", "dark_theme");
+  for (const [k, v] of Object.entries(extra || {})) u.searchParams.set(k, v);
+  return u.toString();
+}
+function b64url(str) {
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function keyToBytes(k) {
+  const s = atob(k.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - k.length % 4) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+function banner(html) { $("banner").innerHTML = html; $("banner").style.display = html ? "block" : "none"; }
+
+$("open").href = cfg.appUrl;
+$("app").src = appUrl();
+
+async function refreshBell() {
+  if (!pushOK) {
+    if (isIOS && !standalone) banner("Pour recevoir les alertes sur iPhone : touche <b>Partager</b> puis <b>Sur l'écran d'accueil</b>, et ouvre Mini Terminal depuis cette icône.");
+    return;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = await reg.pushManager.getSubscription();
+  $("bell").hidden = !!(sub && Notification.permission === "granted");
+}
+
+async function enable() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { banner("Notifications refusées. Tu peux les réautoriser dans les réglages du téléphone, rubrique Notifications."); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) ||
+      await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(cfg.vapidPublicKey) });
+    const code = b64url(JSON.stringify(sub.toJSON()));
+    // L'appli enregistre ce téléphone toute seule (après le mot de passe) grâce à ce paramètre.
+    $("app").src = appUrl({ abonnement: code });
+    $("code").value = code;
+    banner("✅ Alertes activées. Entre ton mot de passe si l'appli le demande : ce téléphone sera enregistré. " +
+           "<a href='#' id='manual' style='color:#ff9900'>Problème ?</a>");
+    $("manual").onclick = (e) => { e.preventDefault(); $("fallback").showModal(); };
+    $("bell").hidden = true;
+  } catch (err) {
+    banner("Impossible d'activer les alertes : " + err.message);
+  }
+}
+
+$("bell").onclick = enable;
+$("copy").onclick = async () => { $("code").select(); try { await navigator.clipboard.writeText($("code").value); } catch (_) { document.execCommand("copy"); } };
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(refreshBell).catch((e) => banner("Erreur : " + e.message));
+else refreshBell();
+</script>
+</body>
+</html>
